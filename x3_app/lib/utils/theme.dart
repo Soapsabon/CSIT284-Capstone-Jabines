@@ -46,7 +46,7 @@ ThemeData buildTheme() {
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.surface,
-      indicatorColor: AppColors.primary.withOpacity(0.2),
+      indicatorColor: AppColors.primary.withValues(alpha: 0.2),
     ),
   );
 }
