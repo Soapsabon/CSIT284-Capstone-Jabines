@@ -2,11 +2,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/match_model.dart';
 import '../models/team.dart';
-import '../services/firestore_service.dart';
+import '../repositories/match_repository.dart';
 import '../utils/constants.dart';
 
 class AppProvider extends ChangeNotifier {
-  AppProvider(this._svc) {
+  AppProvider(MatchRepository repo) : _svc = repo {
     _teamSub = _svc.watchTeams().listen((v) {
       teams = v;
       _teamsLoaded = true;
@@ -19,7 +19,7 @@ class AppProvider extends ChangeNotifier {
     }, onError: _onError);
   }
 
-  final FirestoreService _svc;
+  final MatchRepository _svc;
   StreamSubscription<List<Team>>? _teamSub;
   StreamSubscription<List<MatchModel>>? _matchSub;
   bool _teamsLoaded = false;

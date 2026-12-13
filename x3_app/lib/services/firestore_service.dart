@@ -1,12 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/match_model.dart';
 import '../models/team.dart';
+import '../repositories/match_repository.dart';
 import '../utils/app_exception.dart';
 import '../utils/constants.dart';
 import '../utils/standings.dart';
 
 /// All Firebase logic lives here (UI never touches Firestore directly).
-class FirestoreService {
+/// Implements [MatchRepository], so the rest of the app depends on the
+/// interface and not on Firebase.
+class FirestoreService implements MatchRepository {
   FirestoreService({FirebaseFirestore? db}) : _db = db ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
@@ -16,15 +19,18 @@ class FirestoreService {
 
   // ---------------------------------------------------------------- READ (real-time)
 
+  @override
   Stream<List<Team>> watchTeams() =>
       _teams.snapshots().map((s) => s.docs.map(Team.fromDoc).toList());
 
+  @override
   Stream<List<MatchModel>> watchMatches() => _matches.snapshots().map((s) {
         final list = s.docs.map(MatchModel.fromDoc).toList()
           ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
         return list;
       });
 
+  @override
   String newMatchId() => _matches.doc().id;
 
   // ---------------------------------------------------------------- MATCH CRUD
@@ -43,6 +49,7 @@ class FirestoreService {
 
   /// Create or update a match. The match write and the standings recalculation
   /// are committed in ONE batch so they can never be out of sync.
+  @override
   Future<void> saveMatch(MatchModel m, {required bool isNew}) async {
     _validate(m);
     final all = await _readAll();
@@ -53,6 +60,7 @@ class FirestoreService {
     await batch.commit();
   }
 
+  @override
   Future<void> deleteMatch(String matchId) async {
     final all = await _readAll();
     final matches = all.matches.where((x) => x.matchId != matchId).toList();
@@ -64,6 +72,7 @@ class FirestoreService {
 
   /// Live score update. Only a single small write unless the match is already
   /// completed (then standings must be recalculated too).
+  @override
   Future<void> updateScore(MatchModel m, int scoreA, int scoreB) async {
     final a = scoreA < 0 ? 0 : scoreA;
     final b = scoreB < 0 ? 0 : scoreB;
@@ -77,11 +86,13 @@ class FirestoreService {
     });
   }
 
+  @override
   Future<void> setStatus(MatchModel m, String status) =>
       saveMatch(m.copyWith(status: status), isNew: false);
 
   // ---------------------------------------------------------------- TEAM CRUD
 
+  @override
   Future<void> saveTeam({String? id, required String name, String logoUrl = ''}) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) throw AppException('Team name is required.');
@@ -104,6 +115,7 @@ class FirestoreService {
     await batch.commit();
   }
 
+  @override
   Future<void> deleteTeam(String id) async {
     final a = await _matches.where('teamAId', isEqualTo: id).limit(1).get();
     final b = await _matches.where('teamBId', isEqualTo: id).limit(1).get();
@@ -130,6 +142,7 @@ class FirestoreService {
 
   /// 4 teams, 2 completed, 1 live, 2 upcoming. Every doc is flagged isSample=true
   /// so it can be removed without touching real records.
+  @override
   Future<void> seedSampleData() async {
     final now = DateTime.now();
     DateTime day(int offset) => DateTime(now.year, now.month, now.day + offset);
@@ -184,6 +197,7 @@ class FirestoreService {
     await batch.commit();
   }
 
+  @override
   Future<void> clearSampleData() async {
     final all = await _readAll();
     final batch = _db.batch();
