@@ -1,6 +1,3 @@
-
-import 'dart:math' as math;
-
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -45,6 +42,10 @@ bool get _isDesktopLike =>
 
 /// Displays the application inside a smartphone frame
 /// when running on a desktop or wide browser window.
+///
+/// The app always lays out on a fixed 390 x 844 screen (a typical phone).
+/// If the browser window is smaller, the whole phone is scaled down
+/// visually with a FittedBox instead of squeezing the app's layout.
 class PhoneFrame extends StatelessWidget {
   const PhoneFrame({
     super.key,
@@ -53,10 +54,16 @@ class PhoneFrame extends StatelessWidget {
 
   final Widget child;
 
-  static const double _aspect = 9 / 19.5;
+  static const double _screenWidth = 390;
+  static const double _screenHeight = 844;
   static const double _bezel = 12;
+  static const double _border = 3;
   static const double _safeTop = 38;
   static const double _safeBottom = 18;
+
+  // Outer size of the phone = screen + bezel + border on both sides.
+  static const double _phoneWidth = _screenWidth + (_bezel + _border) * 2;
+  static const double _phoneHeight = _screenHeight + (_bezel + _border) * 2;
 
   @override
   Widget build(BuildContext context) {
@@ -72,35 +79,16 @@ class PhoneFrame extends StatelessWidget {
             ? constraints.maxHeight
             : media.size.height;
 
-        final showFrame = _isDesktopLike &&
-            width >= 700 &&
-            height >= 500;
+        final showFrame = _isDesktopLike && width >= 700 && height >= 500;
 
         // On real phones and narrow windows, use the full screen.
         if (!showFrame) {
           return child;
         }
 
-        // Calculate the largest phone that fits the browser window.
-        final availableHeight = height - 32;
-        final availableWidth = width - 32;
-
-        var phoneHeight = math.min(availableHeight, 880.0);
-        var phoneWidth = phoneHeight * _aspect;
-
-        if (phoneWidth > availableWidth) {
-          phoneWidth = availableWidth;
-          phoneHeight = phoneWidth / _aspect;
-        }
-
-        final screenSize = Size(
-          phoneWidth - (_bezel * 2),
-          phoneHeight - (_bezel * 2),
-        );
-
         // Give the application the dimensions of the phone screen.
         final innerMedia = media.copyWith(
-          size: screenSize,
+          size: const Size(_screenWidth, _screenHeight),
           padding: const EdgeInsets.only(
             top: _safeTop,
             bottom: _safeBottom,
@@ -114,75 +102,81 @@ class PhoneFrame extends StatelessWidget {
 
         return ColoredBox(
           color: const Color(0xFF05070F),
-          child: Center(
-            child: Container(
-              width: phoneWidth,
-              height: phoneHeight,
-              padding: const EdgeInsets.all(_bezel),
-              decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.circular(48),
-                border: Border.all(
-                  color: const Color(0xFF2B3150),
-                  width: 3,
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x3300D1FF),
-                    blurRadius: 40,
-                    spreadRadius: 2,
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(36),
-                child: MediaQuery(
-                  data: innerMedia,
-                  child: Stack(
-                    children: [
-                      // Application content.
-                      Positioned.fill(
-                        child: child,
-                      ),
-
-                      // Smartphone notch.
-                      Positioned(
-                        top: 8,
-                        left: 0,
-                        right: 0,
-                        child: IgnorePointer(
-                          child: Center(
-                            child: Container(
-                              width: 110,
-                              height: 28,
-                              decoration: BoxDecoration(
-                                color: Colors.black,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      // Smartphone home indicator.
-                      Positioned(
-                        bottom: 6,
-                        left: 0,
-                        right: 0,
-                        child: IgnorePointer(
-                          child: Center(
-                            child: Container(
-                              width: 120,
-                              height: 4,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.35),
-                                borderRadius: BorderRadius.circular(2),
-                              ),
-                            ),
-                          ),
-                        ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Container(
+                  width: _phoneWidth,
+                  height: _phoneHeight,
+                  padding: const EdgeInsets.all(_bezel),
+                  decoration: BoxDecoration(
+                    color: Colors.black,
+                    borderRadius: BorderRadius.circular(48),
+                    border: Border.all(
+                      color: const Color(0xFF2B3150),
+                      width: _border,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x3300D1FF),
+                        blurRadius: 40,
+                        spreadRadius: 2,
                       ),
                     ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(36),
+                    child: MediaQuery(
+                      data: innerMedia,
+                      child: Stack(
+                        children: [
+                          // Application content.
+                          Positioned.fill(
+                            child: child,
+                          ),
+
+                          // Smartphone notch.
+                          Positioned(
+                            top: 8,
+                            left: 0,
+                            right: 0,
+                            child: IgnorePointer(
+                              child: Center(
+                                child: Container(
+                                  width: 110,
+                                  height: 28,
+                                  decoration: BoxDecoration(
+                                    color: Colors.black,
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          // Smartphone home indicator.
+                          Positioned(
+                            bottom: 6,
+                            left: 0,
+                            right: 0,
+                            child: IgnorePointer(
+                              child: Center(
+                                child: Container(
+                                  width: 120,
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.35),
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
